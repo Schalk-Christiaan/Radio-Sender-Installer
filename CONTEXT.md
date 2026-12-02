@@ -1,6 +1,15 @@
+---
+type: bash
+standard: 8
+kategorie: RadioOrania
+tak: main
+---
 # Radio Orania Sender Installer
 
 An installer and control panel for an unattended Debian radio-to-FM sender. This glossary covers terms specific to the project's own vocabulary — general programming or Linux concepts don't belong here.
+
+## Doel
+Onbewaakte Debian-sender wat 'n internetstroom na FM uitsaai, self oorskakel na rugsteun of noodmusiek en self herstel; beheer via radioctl en die beheerpaneel, ook vir 'n nie-tegniese operateur.
 
 ## Gebruikers
 
@@ -44,9 +53,17 @@ The local music/sweeper fallback that plays when both the primary and (if config
 
 ## Status
 
-- Sender: privaat lyn enp1s0 18.0.3.6/24 (dra ook internet), ateljee 18.0.3.5. main ecf98d9 + ee2607c gepush, NOG NIE op sender nie (net met Schalk se go).
-- Ateljee-harbor (BUTTM, Ogg FLAC na 18.0.3.6:8010) gebou + plaaslik getoets; proef op sender wag vir go. Toets-houer `liq-toets` (/w is 'n KOPIE).
-- Dash: Go + Bubble Tea prototipe in `../dash-prototipe` (nie git nie). Hoofskerm vir persona 1, logo net as alles werk, kaarte, GEBEURE, klankmeter, beskrywings per instelling, ateljee-instellings.
-- Dash wag op `radioctl status --kv`-velde: level_db, on_air_since, now_playing, event=tyd|van|na|rede, studio=af|wag|lewendig, override.
-- 2026-12-02: instellings-oudit: radioctl weier leë STUDIO_HARBOR_ALLOW met wagwoord; ALSA_DEVICE-wissel stel AUDIO_PORT terug; dash steek afhanklike instellings weg (ongecommit).
-- Volgende: Schalk kyk na dash + radioctl-diff; dan radio.liq/status --kv-velde in liq-toets bou.
+- Sender: privaat lyn 18.0.3.6, ateljee 18.0.3.5; ateljee-harbor gebou, NOG NIE op sender nie (net met Schalk se go). SSH `ssh sender` werk (NetBird).
+- Dash: Go in `dash/` (bin/ gecommit, d8039cb). /projek-opstelling gedoen (type: bash, `navorsing/`, `.gitignore`); CLAUDE.md-byvoeging (Kontrole/Konvensies/Domein/Sessie-reël) wag op Schalk se ja.
+- Skedule-bron Pretoria FM Ma-Vr 13:00-14:00: plan `planne/skedule-pretoria-fm.md` (status oop, 4 stappe), nog niks gebou nie.
+- Bevind: Liquidsoap 2.3.2 (houer `liq-toets` + sender) het `input.http(start=false)`, `.start()`, `.is_started()`; tydpredikaat werk; weekdag-sintaksis (`1w`) nog onbevestig. Houer vra `settings.init.allow_root := true`.
+- Oop vraag: bereik ateljee-PC die sender oor die privaat lyn ook sonder internet? Is ntfy aan (NTFY_URL is gestel)?
+**Laaste sessie:** 2026-12-02
+**Volgende:** Schalk se ja op `/bou skedule-pretoria-fm` (stap 1: templates + liq-toets met venster nou+1..3 min).
+
+## Besluite
+- 2026-12-02 Pretoria FM net weeksdae 13:00-14:00; sender trek self (`362_medium.aac`), ateljee met klank wen (want onbewaak, ateljee-nuus moet kan inbreek).
+
+## Name
+- Pretoria FM-stroom = `http://edge.iono.fm/xice/362_medium.aac` (iono.fm stasie 362)
+- skedule = die tydgebonde bron (`SCHEDULE_*`-instellings, `active_source=skedule`)

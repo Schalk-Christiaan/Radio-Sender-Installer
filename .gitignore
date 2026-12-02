@@ -2,3 +2,7 @@ config/environment.conf
 installer.log
 .claude/
 dash/radio-dash-go
+.env*
+!.env.example
+*.log
+uitgawes/
