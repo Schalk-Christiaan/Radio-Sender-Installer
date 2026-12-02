@@ -37,6 +37,33 @@ if [ "$INSTALL_DASHBOARD" = "yes" ]; then
     cat "$SCRIPT_DIR/../templates/radio-server-socket.liq" >> "$BUILD_FILE"
 fi
 
+# Ateljee-harbor: aan sodra 'n wagwoord ingestel is.
+if [ -n "${STUDIO_HARBOR_PASSWORD:-}" ]; then
+    # Die proefloop gebruik 'n ander poort en sien dus nie 'n botsing nie;
+    # die lewendige radio sou by begin op bind() sterf = stilte op lug.
+    # Gekonfigureerde poorte eerste (File Browser word eers ná hierdie
+    # stap geïnstalleer), dan enigiets anders wat die poort reeds hou.
+    harbor_port="${STUDIO_HARBOR_PORT:-8010}"
+    if [ "$harbor_port" = "${ICECAST_PORT:-}" ] || [ "$harbor_port" = "${FILEBROWSER_PORT:-}" ]; then
+        echo
+        echo "Ateljee-harbor poort $harbor_port bots met Icecast/File Browser - bestaande radio.liq onveranderd."
+        exit 1
+    fi
+    port_holder=$(ss -ltnpH "sport = :$harbor_port" 2>/dev/null || true)
+    if [ -n "$port_holder" ] && ! grep -q '"liquidsoap"' <<<"$port_holder"; then
+        echo
+        echo "Ateljee-harbor poort $harbor_port is reeds besig - bestaande radio.liq onveranderd:"
+        echo "$port_holder"
+        exit 1
+    fi
+    sed -i "/^# __STUDIO_HARBOR_INSERT_POINT__$/r $SCRIPT_DIR/../templates/radio-harbor.liq" "$BUILD_FILE"
+    sed -i "/^# __STUDIO_SWITCH_BRANCH__$/r $SCRIPT_DIR/../templates/radio-switch-studio-branch.liq" "$BUILD_FILE"
+    sed -i "s|__STUDIO_HARBOR_PORT__|${STUDIO_HARBOR_PORT:-8010}|g" "$BUILD_FILE"
+    sed -i "s|__STUDIO_HARBOR_PASSWORD__|$(escape_sed_replacement "$STUDIO_HARBOR_PASSWORD")|g" "$BUILD_FILE"
+fi
+
+sed -i -e "/^# __STUDIO_HARBOR_INSERT_POINT__$/d" -e "/^# __STUDIO_SWITCH_BRANCH__$/d" "$BUILD_FILE"
+
 if [ -n "$BACKUP_STREAM_URL" ]; then
     sed -i "/^# __BACKUP_RADIO_INSERT_POINT__$/r $SCRIPT_DIR/../templates/radio-backup-stream.liq" "$BUILD_FILE"
 fi
@@ -125,6 +152,10 @@ progress 80 "Proefloop (geen klank)"
 TRIAL_SECS="${LIQ_TRIAL_SECS:-15}"
 TRIAL_DIR=$(mktemp -d)
 LIVE="/opt/radio-orania/liquidsoap"
+# Die lewendige radio hou die harbor-poort reeds vas - die proefloop kry
+# 'n ander, vrye poort.
+TRIAL_PORT=18010
+while ss -ltn 2>/dev/null | grep -q ":$TRIAL_PORT "; do TRIAL_PORT=$((TRIAL_PORT + 1)); done
 sed -e 's/^output\.alsa(/output.dummy(/' \
     -e '/^  device=alsa_device,$/d' \
     -e '/^  buffer_size=/d' \
@@ -133,6 +164,7 @@ sed -e 's/^output\.alsa(/output.dummy(/' \
     -e "s|$LIVE/active_source|$TRIAL_DIR/active_source|" \
     -e "s|$LIVE/socket|$TRIAL_DIR/socket|" \
     -e "s|temp_dir=\"$LIVE\"|temp_dir=\"$TRIAL_DIR\"|" \
+    -e "s|^studio_harbor_port = .*|studio_harbor_port = $TRIAL_PORT|" \
     "$BUILD_FILE" > "$TRIAL_DIR/trial.liq"
 
 if grep -qE "output\.alsa|$LIVE/(socket|active_source|source_override)|temp_dir=\"$LIVE\"" "$TRIAL_DIR/trial.liq"; then

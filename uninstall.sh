@@ -109,6 +109,12 @@ rm -f /etc/systemd/system/radio-network-watchdog.service
 rm -f /etc/NetworkManager/conf.d/10-ignore-wired.conf
 
 echo
+echo ">>> Verwyder ateljee-harbor firewall"
+
+systemctl disable --now radio-harbor-firewall.service 2>/dev/null || true
+rm -f /etc/systemd/system/radio-harbor-firewall.service
+
+echo
 echo ">>> Verwyder File Browser"
 
 rm -f /usr/local/bin/filebrowser

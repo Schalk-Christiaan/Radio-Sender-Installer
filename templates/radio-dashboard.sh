@@ -1125,6 +1125,7 @@ draw() {
 
     local bron_val aanlyn_val skyf_val netwerk_val
     case "$(kv_get source)" in
+        ateljee)    bron_val="Ateljee (direk)" ;;
         primer)     bron_val="Hoofstroom" ;;
         rugsteun)   bron_val="Rugsteun-stroom" ;;
         noodmusiek) bron_val="Noodmusiek (plaaslik)" ;;

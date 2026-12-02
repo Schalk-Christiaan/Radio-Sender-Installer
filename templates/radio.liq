@@ -106,6 +106,12 @@ radio =
     )
   )
 
+# Of 'n handmatig geforseerde rugsteun-stroom bruikbaar is; die
+# rugsteun-template vul dit in (sonder rugsteun bly dit vals).
+backup_radio_ready = ref(fun () -> false)
+
+# __STUDIO_HARBOR_INSERT_POINT__
+
 # __BACKUP_RADIO_INSERT_POINT__
 
 # Musiek
@@ -227,11 +233,29 @@ thread.run.recurrent(delay=2.0, read_source_override)
 # noem net een source_override()/primary_source-kombinasie), sodat hul
 # volgorde in die lys nie die uitkoms verander nie, behalwe waar dit
 # doelbewus 'n voorkeur-kaskade beskryf (bv. primer eers, dan rugsteun,
-# by dieselfde primary_source-waarde). switch() slaan self reeds 'n tak
-# oor as sy bron nie gereed is nie (soos fallback() ook doen), so 'n
-# geforseerde bron wat afgaan val steeds outomaties verder - na musiek
-# toe, doelbewus nie na die ánder stroom nie, want 'n eksplisiete keuse
-# vir een stroom moet nie stilweg na die ander omruil nie.
+# by dieselfde primary_source-waarde). 'n Geforseerde bron wat afgaan,
+# val terug op die volle outomatiese volgorde (ateljee, strome, musiek)
+# tot dit weer werk - nie net na musiek nie: 'n vergete "Bron 1" moet nie
+# noodmusiek speel terwyl die ateljee of rugsteun-stroom beskikbaar is
+# nie (Schalk se besluit, 2 Des 2026).
+
+def forced_source_ready()
+  o = source_override()
+  if o == "primer" then
+    radio_connected() and radio.is_ready()
+  elsif o == "rugsteun" then
+    f = backup_radio_ready()
+    f()
+  else
+    o == "noodmusiek"
+  end
+end
+
+# Outomatiese takke geld as niks geforseer is nie, of die geforseerde
+# bron nie bruikbaar is nie.
+def auto()
+  source_override() == "" or not forced_source_ready()
+end
 
 # 'n Skielike knip by elke bronwissel (bv. stroom -> musiek by 'n
 # ontkoppeling) klink self soos 'n hoorbare hik. crossfade() oorvloei
@@ -250,9 +274,10 @@ end
 
 switch_sources =
   [
+# __STUDIO_SWITCH_BRANCH__
     ("primer", {source_override() == "primer" and radio_connected()}, radio),
     ("noodmusiek", {source_override() == "noodmusiek"}, backup_program),
-    ("primer", {source_override() == "" and primary_source == "1" and radio_connected()}, radio),
+    ("primer", {auto() and primary_source == "1" and radio_connected()}, radio),
 # __PRIMARY_SOURCE_SWITCH_BACKUP_BRANCH__
     ("noodmusiek", {true}, backup_program)
   ]

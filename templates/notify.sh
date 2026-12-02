@@ -74,6 +74,7 @@ read_backup() {
 
 read_source() {
     case "$(cat "$ACTIVE_SOURCE_FILE" 2>/dev/null)" in
+        ateljee)    echo "Ateljee (direk)" ;;
         primer)     echo "Hoofstroom" ;;
         rugsteun)   echo "Rugsteun-stroom" ;;
         noodmusiek) echo "Noodmusiek" ;;

@@ -535,6 +535,35 @@ else
     NETWORK_FAILOVER_DELAY="60"
 fi
 
+echo
+read -rp "$(ui_q "Ontvang klank direk van die ateljee (BUTTM na harbor)? (Y/N)" "N")" STUDIO
+
+STUDIO_HARBOR_PORT="8010"
+STUDIO_HARBOR_PASSWORD=""
+STUDIO_HARBOR_ALLOW=""
+
+if [[ "$STUDIO" =~ ^[Yy]$ ]]; then
+
+    STUDIO_HARBOR_PASSWORD=$(tr -dc 'A-Za-z0-9' </dev/urandom | head -c 16)
+
+    # Net IPv4-adresse/-netwerke, geen verstek nie: die ateljee se direkte
+    # IP. NetBird (100.64.0.0/10) net tydelik vir toetse - daaroor kan
+    # die (FLAC-)stroom by 'n lynonderbreking oor die 4G-modem loop.
+    ALLOW_RE='^([0-9]{1,3}(\.[0-9]{1,3}){3}(/[0-9]{1,2})?( |$))+$'
+    while true; do
+
+        read -rp "$(ui_q "  Ateljee se IP-adres(se), spasie-geskei")" STUDIO_HARBOR_ALLOW
+
+        if [[ "$STUDIO_HARBOR_ALLOW" =~ $ALLOW_RE ]]; then
+            break
+        fi
+
+        ui_fail "Gee die ateljee se IPv4-adres(se), bv. 18.0.3.5"
+
+    done
+
+fi
+
 #
 # Opsomming
 #
@@ -571,6 +600,12 @@ else
 fi
 
 ui_kv "Beheerpaneel" "$(yes_no "$INSTALL_DASHBOARD")"
+
+if [ -n "$STUDIO_HARBOR_PASSWORD" ]; then
+    ui_kv "Ateljee-harbor" "$(yes_no yes)  poort $STUDIO_HARBOR_PORT, van: $STUDIO_HARBOR_ALLOW"
+else
+    ui_kv "Ateljee-harbor" "$(yes_no no)"
+fi
 
 if [ "$INSTALL_MODEM_FAILOVER" = "yes" ]; then
     ui_kv "Modem-failover" "$(yes_no yes)  primêr: $PRIMARY_NETWORK, ${NETWORK_FAILOVER_DELAY}s"
@@ -645,6 +680,10 @@ PLAYLIST_PREFETCH="10"
     printf '%s=%q\n' INSTALL_MODEM_FAILOVER "$INSTALL_MODEM_FAILOVER"
     printf '%s=%q\n' PRIMARY_NETWORK "$PRIMARY_NETWORK"
     printf '%s=%q\n' NETWORK_FAILOVER_DELAY "$NETWORK_FAILOVER_DELAY"
+    echo
+    printf '%s=%q\n' STUDIO_HARBOR_PORT "$STUDIO_HARBOR_PORT"
+    printf '%s=%q\n' STUDIO_HARBOR_PASSWORD "$STUDIO_HARBOR_PASSWORD"
+    printf '%s=%q\n' STUDIO_HARBOR_ALLOW "$STUDIO_HARBOR_ALLOW"
 } > "$CONFIG_DIR/environment.conf"
 
 echo

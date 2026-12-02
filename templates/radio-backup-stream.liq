@@ -43,3 +43,5 @@ backup_radio =
       )
     )
   )
+
+backup_radio_ready := fun () -> backup_radio_connected() and backup_radio.is_ready()

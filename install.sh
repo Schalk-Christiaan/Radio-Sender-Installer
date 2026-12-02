@@ -157,6 +157,8 @@ run_step "Installeer diens" "$SCRIPT_DIR/scripts/service.sh"
 
 run_step "Modem-failover opstel" "$SCRIPT_DIR/scripts/modem.sh"
 
+run_step "Ateljee-harbor opstel" "$SCRIPT_DIR/scripts/harbor.sh"
+
 run_step "Kennisgewings opstel" "$SCRIPT_DIR/scripts/notify.sh"
 
 if [ "$INSTALL_RESTART_TIMER" = "yes" ]; then

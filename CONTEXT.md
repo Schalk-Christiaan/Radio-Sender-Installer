@@ -36,9 +36,10 @@ The local music/sweeper fallback that plays when both the primary and (if config
 
 ## Status
 
-- 2026-11-17: Op sender (main 35bda96): watchdog sonder `nmcli up` (modem is elke 5s afgesny), 2 toets-teikens, ou 10-gsm-only.conf weg, monitor buffer.adaptative, ALSA buffer_size=0.5 (proefloop-sed reggemaak). Alles werk, 0 underruns.
-- Modem (ZTE 19d2:1405, API http://192.168.0.1/goform/goform_get_cmd_process, Referer-kop, geen wagwoord): `modem_sim_undetected` sedert ~24 Mrt. Schalk moet SIM fisies nagaan.
-- Oop: NetBird bestuur /etc/resolv.conf (DNS-afhanklikheid) - net met Schalk se go op sender.
-- Argitektuurverslag (scratchpad architecture-review-20261117.html): foute (1) rugsteunlyn nooit getoets, (2) watchdog begin met aanname primêr werk, (3) "connected" != bruikbaar, (4) dashboard skraap status-teks, (5) ntfy-tou verlore by herbegin.
-- Klaar (gecommit, nog nie gepush/ontplooi nie): foute 1-4 reggemaak. Watchdog toets albei lyne, begin uit werklike toets, lees ZTE-modem, skryf `/opt/radio-orania/network/status` (sleutel=waarde); `radioctl status --kv` + `radioctl modem`; dashboard Modem-kaartjie; ntfy as rugsteunlyn afgaan. VM-getoets (6 scenario's, regte roetes). Fout 5 gelos.
-- Volgende: push + `radioctl update` op sender net met Schalk se go (herbegin watchdog en notify).
+- 2026-11-17: main ecf98d9 gepush (watchdog, status --kv, Modem-kaartjie). NOG NIE op sender nie: `echo N | sudo radioctl update` net met Schalk se go.
+- 2026-12-02: privaat lyn: sender enp1s0 18.0.3.6/24 gw 18.0.3.1 (dra ook internet), ateljee 18.0.3.5 (staties). Dwaal-dhcpcd en root `http.server :8099` op sender gestop, /root/logs geskrap. NetBird-DNS bly (Schalk se besluit).
+- Fase 1 ateljee-harbor gebou + plaaslik getoets (ONGECOMMIT, wag vir Schalk). Nuut: poortbotsing-wag in `scripts/liquidsoap.sh` (harbor-poort = Icecast/File Browser/besette poort => weier).
+- BUTTM-instelling: Ogg FLAC 44.1 kHz stereo 16-bit na 18.0.3.6 (nooit NetBird-IP: FLAC oor 4G ~10 GB/dag). Ontplooi met `STUDIO_HARBOR_ALLOW "18.0.3.5"`.
+- Toets: houer `liq-toets` (/w is 'n KOPIE, `podman cp` ná wysigings; geen python). Scratchpad: `randgevalle.sh` (hele randgeval-suite), `harbor-proef.sh` (af-lug ontvanger poort 8011, FLAC-opname).
+- Volgende: randgevalle.sh-uitslae nagaan; dan met Schalk se go harbor-proef.sh op sender + BUTTM-proef.
+

@@ -147,6 +147,7 @@ cmd_status() {
     local active_label="onbekend" active_url=""
     if [ -f "$BASE_DIR/liquidsoap/active_source" ]; then
         case "$(cat "$BASE_DIR/liquidsoap/active_source" 2>/dev/null)" in
+            ateljee)   active_label="Ateljee (direk)" ;;
             primer)    active_label="Hoofstroom";       active_url="${STREAM_URL:-}" ;;
             rugsteun)  active_label="Rugsteun-stroom";  active_url="${BACKUP_STREAM_URL:-}" ;;
             noodmusiek) active_label="Noodmusiek (plaaslik)" ;;
@@ -267,6 +268,7 @@ cmd_bufferstat() {
     local ns=""
     if [ -f "$BASE_DIR/liquidsoap/active_source" ]; then
         case "$(cat "$BASE_DIR/liquidsoap/active_source" 2>/dev/null)" in
+            ateljee)   ns="studio_input" ;;
             primer)    ns="radio_input" ;;
             rugsteun)  ns="backup_input" ;;
         esac
@@ -670,7 +672,7 @@ cmd_audio_ports() {
     done < <(amixer -c "$card" scontrols 2>/dev/null | sed -n "s/.*'\(.*\)',.*/\1/p")
 }
 
-SETTABLE_KEYS="STREAM_URL BACKUP_STREAM_URL MUSIC_WEIGHT SWEEPER_WEIGHT ALSA_DEVICE VOLUME AUDIO_PORT STATION_NAME STREAM_BUFFER_MAX SILENCE_THRESHOLD PRIMARY_SOURCE PRIMARY_NETWORK NETWORK_FAILOVER_DELAY NTFY_URL NTFY_TOKEN NOTIFY_MODEM_REMINDER"
+SETTABLE_KEYS="STREAM_URL BACKUP_STREAM_URL MUSIC_WEIGHT SWEEPER_WEIGHT ALSA_DEVICE VOLUME AUDIO_PORT STATION_NAME STREAM_BUFFER_MAX SILENCE_THRESHOLD PRIMARY_SOURCE PRIMARY_NETWORK NETWORK_FAILOVER_DELAY NTFY_URL NTFY_TOKEN NOTIFY_MODEM_REMINDER STUDIO_HARBOR_PORT STUDIO_HARBOR_PASSWORD STUDIO_HARBOR_ALLOW"
 
 with_installer_config() {
     # persist_installer.sh verwyder doelbewus die installer se eie
@@ -794,6 +796,25 @@ cmd_set() {
                 exit 1
             fi
             ;;
+        STUDIO_HARBOR_PORT)
+            if ! [[ "$value" =~ ^[0-9]+$ ]] || [ "$value" -lt 1024 ] || [ "$value" -gt 65535 ]; then
+                echo "Moet 'n poort tussen 1024 en 65535 wees."
+                exit 1
+            fi
+            ;;
+        STUDIO_HARBOR_PASSWORD)
+            if [ -n "$value" ] && ! [[ "$value" =~ ^[A-Za-z0-9]{8,}$ ]]; then
+                echo "Wagwoord: minstens 8 letters/syfers (laat leeg om die ateljee-harbor af te skakel)."
+                exit 1
+            fi
+            ;;
+        STUDIO_HARBOR_ALLOW)
+            local allow_re='^([0-9]{1,3}(\.[0-9]{1,3}){3}(/[0-9]{1,2})?( |$))+$'
+            if [ -n "$value" ] && ! [[ "$value" =~ $allow_re ]]; then
+                echo "Gebruik spasie-geskeide IPv4-adresse/-netwerke, bv. \"18.0.3.5 100.64.0.0/10\"."
+                exit 1
+            fi
+            ;;
         *)
             echo "Onbekende of nie-verstelbare instelling: $key"
             echo "Beskikbaar: $SETTABLE_KEYS"
@@ -834,6 +855,23 @@ cmd_set() {
             elif with_installer_config bash "$INSTALLER_DIR/scripts/liquidsoap.sh" >/dev/null; then
                 systemctl restart radio-orania.service
                 echo "$key opgedateer na '$value' en toegepas.$primary_reset_note"
+            else
+                echo "$key gestoor, maar kon nie toegepas word nie - die nuwe waarde het Liquidsoap se kontrole gedruip."
+                exit 1
+            fi
+            ;;
+        STUDIO_HARBOR_PORT|STUDIO_HARBOR_PASSWORD|STUDIO_HARBOR_ALLOW)
+            # Firewall eerste, sodat die poort nooit oop is sonder beperking nie.
+            if [ ! -f "$INSTALLER_DIR/scripts/harbor.sh" ]; then
+                echo "$key gestoor, maar kon nie outomaties toegepas word nie (installer ontbreek)."
+            elif ! with_installer_config bash "$INSTALLER_DIR/scripts/harbor.sh" >/dev/null; then
+                echo "$key gestoor, maar die harbor-firewall kon nie toegepas word nie."
+                exit 1
+            elif [ "$key" = "STUDIO_HARBOR_ALLOW" ]; then
+                echo "$key opgedateer na '$value' en toegepas."
+            elif with_installer_config bash "$INSTALLER_DIR/scripts/liquidsoap.sh" >/dev/null; then
+                systemctl restart radio-orania.service
+                echo "$key opgedateer en toegepas."
             else
                 echo "$key gestoor, maar kon nie toegepas word nie - die nuwe waarde het Liquidsoap se kontrole gedruip."
                 exit 1
@@ -906,6 +944,13 @@ cmd_passwords() {
     if [ -n "${ICECAST_SOURCE_PASSWORD:-}" ]; then
         echo "-- Monitor-aftakking (Icecast bron-wagwoord) --"
         echo "$ICECAST_SOURCE_PASSWORD"
+        echo
+    fi
+
+    if [ -n "${STUDIO_HARBOR_PASSWORD:-}" ]; then
+        echo "-- Ateljee-harbor (BUTTM: Icecast, mount /ateljee, gebruiker source) --"
+        echo "Poort: ${STUDIO_HARBOR_PORT:-8010}"
+        echo "Wagwoord: $STUDIO_HARBOR_PASSWORD"
     fi
 }
 

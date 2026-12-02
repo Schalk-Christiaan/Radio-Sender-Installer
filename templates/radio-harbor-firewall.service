@@ -1,0 +1,13 @@
+[Unit]
+Description=Radio Orania ateljee-harbor firewall
+After=network-pre.target
+Before=radio-orania.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/radio-orania/network/harbor-firewall.sh start
+ExecStop=/opt/radio-orania/network/harbor-firewall.sh stop
+
+[Install]
+WantedBy=multi-user.target
