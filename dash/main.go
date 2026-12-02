@@ -67,12 +67,29 @@ const (
 	pxSkaduwee
 )
 
-// logo bou die naam in groot letters met 'n skaduwee een pixel regs en
-// onder; eerste woord in ink, die res in die aksent (Orania-oranje). Nil
-// as 'n letter ontbreek.
-func logo(name string) []string {
-	// Doek: 8 letterrye + 1 skaduwee-ry + 1 opvul-ry = 5 teksrye.
-	cv := make([][]byte, 10)
+// fitLogo: die grootste logo wat in w kolomme en rows teksrye pas, of nil.
+// 'n Groter-as-basis logo moet nog spare rye vir ander inhoud oorlaat.
+func fitLogo(name string, w, rows, spare int) []string {
+	for k := 3; k >= 1; k-- {
+		need := rows
+		if k > 1 {
+			need -= spare
+		}
+		if l := logo(name, k); l != nil && lipgloss.Width(l[0]) <= w && len(l) <= need {
+			return l
+		}
+	}
+	return nil
+}
+
+// logo bou die naam in groot letters, elke font-pixel k×k doek-pixels, met
+// 'n skaduwee k pixels regs en onder; eerste woord in ink, die res in die
+// aksent (Orania-oranje). Nil as 'n letter ontbreek.
+func logo(name string, k int) []string {
+	// Doek: 8k letterrye + k skaduwee-rye, afgerond na ewe (2 pixels per teksry).
+	n := 9 * k
+	n += n % 2
+	cv := make([][]byte, n)
 	word := 0
 	for _, ch := range strings.ToUpper(name) {
 		bits, ok := logoBits[ch]
@@ -88,21 +105,23 @@ func logo(name string) []string {
 		}
 		for r := range cv {
 			line := strings.Repeat(".", len(bits[0])) + "."
-			if r < 8 {
-				line = bits[r] + "."
+			if r < 8*k {
+				line = bits[r/k] + "."
 			}
 			for _, c := range line {
+				px := pxLeeg
 				if c == '#' {
-					cv[r] = append(cv[r], kind)
-				} else {
-					cv[r] = append(cv[r], pxLeeg)
+					px = kind
+				}
+				for range k {
+					cv[r] = append(cv[r], px)
 				}
 			}
 		}
 	}
-	for r := len(cv) - 1; r > 0; r-- {
-		for c := len(cv[r]) - 1; c > 0; c-- {
-			if cv[r][c] == pxLeeg && (cv[r-1][c-1] == pxInk || cv[r-1][c-1] == pxAksent) {
+	for r := len(cv) - 1; r >= k; r-- {
+		for c := len(cv[r]) - 1; c >= k; c-- {
+			if cv[r][c] == pxLeeg && (cv[r-k][c-k] == pxInk || cv[r-k][c-k] == pxAksent) {
 				cv[r][c] = pxSkaduwee
 			}
 		}
@@ -944,9 +963,10 @@ func (m model) mainView(w int) string {
 	clock := lipgloss.NewStyle().Foreground(cDim).Width(w).Align(lipgloss.Right).Render(m.clock())
 	head := []string{bold.Foreground(cAccent).Render(strings.ToUpper(name)) + lipgloss.NewStyle().Foreground(cDim).
 		Width(w-lipgloss.Width(name)).Align(lipgloss.Right).Render(m.clock())}
-	if big := logo(name); allOK && big != nil && lipgloss.Width(big[0]) <= w &&
-		lipgloss.Height(strings.Join(b, "\n"))+lipgloss.Height(foot)+len(big)+1 <= m.h {
-		head = nil
+	// Groter logo net as daar nog ~5 gebeure-reëls onder pas.
+	free := m.h - lipgloss.Height(strings.Join(b, "\n")) - lipgloss.Height(foot) - 2
+	if big := fitLogo(name, w, free, 6); allOK && big != nil {
+		head = []string{""} // bietjie lug bo die logo
 		for _, l := range big {
 			head = append(head, lipgloss.PlaceHorizontal(w, lipgloss.Center, l))
 		}
@@ -1016,10 +1036,10 @@ func (m model) menuView(w int) string {
 	foot := m.footer(w)
 	if a, _ := m.alert(); a != "" {
 		// Fout: geen logo nie; die rye gaan na die waarskuwing.
-	} else if big := logo(firstNonEmpty(m.get("station"), "Radio")); big != nil && lipgloss.Width(big[0]) <= w &&
-		lipgloss.Height(strings.Join(b, "\n"))+lipgloss.Height(foot)+len(big)+1 <= m.h {
+	} else if big := fitLogo(firstNonEmpty(m.get("station"), "Radio"), w,
+		m.h-lipgloss.Height(strings.Join(b, "\n"))-lipgloss.Height(foot)-2, 0); big != nil {
 		air := bold.Foreground(airC).Render("OP LUG: " + airName)
-		head = nil
+		head = []string{""} // bietjie lug bo die logo
 		for _, l := range big {
 			head = append(head, lipgloss.PlaceHorizontal(w, lipgloss.Center, l))
 		}
