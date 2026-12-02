@@ -35,7 +35,7 @@ var (
 )
 
 // Glyph-stel: die fisiese konsole (TERM=linux) se lettertipe het net die
-// ou CP437-stel (█ ░ ─ │ ┌), nie ▂▃▅ › ✓ … nie (sien radio-dashboard.sh).
+// ou CP437-stel (█ ░ ─ │ ┌), nie ▂▃▅ › ✓ … nie.
 var console = os.Getenv("TERM") == "linux"
 
 func g(fancy, plain string) string {
@@ -288,7 +288,7 @@ func readStatus() kv {
 	if *kvFile != "" {
 		b, err = os.ReadFile(*kvFile)
 	} else {
-		b, err = exec.Command("radioctl", "status", "--kv").Output()
+		b, err = exec.Command("sudo", "-n", "radioctl", "status", "--kv").Output()
 	}
 	s := kv{}
 	if err != nil {
@@ -312,8 +312,6 @@ func readStatus() kv {
 
 // readConfig gee die huidige instellings vir die kieslys. Geheime sleutels
 // word nooit gewys nie (sien current).
-// ponytail: lewendig vra dit `radioctl get` wat nog nie bestaan nie (radio-admin
-// mag net radioctl met sudo loop, nie cat nie); sonder dit bly die waardes leeg.
 func readConfig(dry bool) kv {
 	var b []byte
 	var err error

@@ -18,7 +18,7 @@ shellcheck -x $(find . -name '*.sh')
 Syntax-check a single script without running it:
 
 ```bash
-bash -n templates/radio-dashboard.sh
+bash -n templates/radioctl.sh
 ```
 
 There is no unit test suite. Verification is: `bash -n` + `shellcheck` on every changed script, plus manual/headless functional checks for interactive scripts (e.g. the dashboard) by stubbing `sudo`/`radioctl`/`systemctl` as fake executables on `PATH` and piping keystrokes into stdin — see recent commits for the pattern.
@@ -46,7 +46,7 @@ sudo bash uninstall.sh
 - Conditional blocks: marker comment lines like `# __BACKUP_RADIO_INSERT_POINT__` and `# __PRIMARY_SOURCE_SWITCH_BACKUP_BRANCH__` in `templates/radio.liq` get another template file `sed -i "/marker/r other-file"`-inserted above them when a feature is enabled (e.g. a backup stream is configured), then the marker line itself is deleted. `scripts/liquidsoap.sh` is the reference implementation of this pattern.
 - Some templates are appended conditionally instead (e.g. `radio-icecast.liq` + `radio-server-socket.liq` are `cat >>`'d onto `radio.liq` only `if [ "$INSTALL_DASHBOARD" = "yes" ]`).
 
-`templates/radioctl.sh` and `templates/radio-dashboard.sh` are the two templates that become long-lived executables (`/usr/local/bin/radioctl`, `/usr/local/bin/radio-dash`) rather than one-shot generated config — see below.
+`templates/radioctl.sh` is the one template that becomes a long-lived executable (`/usr/local/bin/radioctl`) rather than one-shot generated config — see below.
 
 ### Runtime layout (on the installed target)
 
@@ -68,16 +68,14 @@ The radio service itself runs as `radio-orania` via `radio-orania.service` (syst
 
 Dispatch is a flat `case "$1" in ... cmd_x ;; esac` at the bottom of the file calling `cmd_*` functions. It re-declares its own `contains_shell_metachars`/`is_valid_plain_text`/`is_valid_url` (deliberately separate copy from `scripts/setup.sh`'s validators, since this one runs post-install as root via `sudo radioctl set ...`) — **keep both copies in sync if the validation rules change.** `cmd_set` is the single mutation path: validates, rewrites the relevant key in `environment.conf`, then re-runs the specific installer step needed to apply it (e.g. `scripts/liquidsoap.sh` + service restart for stream/audio settings, `scripts/service.sh` for the station name) via `with_installer_config` — which temporarily restores a copy of `environment.conf` into `installer/config/` (deleted right after) since `persist_installer.sh` deliberately doesn't keep one there permanently, to avoid duplicating secrets on disk.
 
-### Dashboard (`templates/radio-dashboard.sh`)
+### Dashboard (`dash/`, Go + Bubble Tea)
 
-A single-file Bash TUI, installed as `/usr/local/bin/radio-dash` and auto-launched on login for a dedicated, unprivileged `radio-admin` user (`scripts/dashboard.sh`: created with only passwordless `sudo` access to `/usr/local/bin/radioctl`, auto-launched via that user's `.bash_profile`, and auto-logged-in on the physical console via a `getty@tty1.service.d` override). Also reachable any time via `radioctl dash`.
+A single-file Go TUI (`dash/main.go`), installed as `/usr/local/bin/radio-dash` and auto-launched on login for a dedicated, unprivileged `radio-admin` user (`scripts/dashboard.sh`: created with only passwordless `sudo` access to `/usr/local/bin/radioctl`, auto-launched via that user's `.bash_profile`, and auto-logged-in on the physical console via a `getty@tty1.service.d` override). Also reachable any time via `radioctl dash`.
 
-Structure to know before touching it (see also `docs/adr/0001-dashboard-single-screen-tab-navigation.md` for why it's shaped this way):
-- `draw()` builds the **entire frame as one string** inside a single `$(...)` subshell and writes it in one `printf` (cursor-home + per-line clear-to-end-of-line, not a full screen clear) — this is what makes redraws flicker-free. Anything that must persist across redraws (`WAVE_FRAME`, the cached `STATION_BANNER_TEXT`, `STELSEL_BODY_CACHE`, `ACTIVE_TAB`) **must be mutated outside that subshell**, since subshell variable changes are lost when it exits.
-- STATUS is always visible, on one continuously-redrawn screen — there is no separate mode/screen to navigate into. Below that sit six mutually-exclusive tabs (`TAB_NAMES`: BEHEER/INLIGTING/INSTELLINGS/ONDERHOUD/GEVAARLIK/TOETS), switched only by ◄/► arrow keys; each tab's options are a numbered list that restarts at 1 (type the number, press Enter — dispatched by `handle_tab_item()` based on `$ACTIVE_TAB`). `[Q]` Verlaat na shell is the one action that stands outside the tab system, always reachable. STELSEL (buffer/data/CPU, throttled to a 5s cache via `update_stelsel_body`) is INLIGTING tab content, not always-visible — `update_stelsel_body` is only called when `$ACTIVE_TAB = "INLIGTING"`. Each tab groups items by kind, not by history: BEHEER is live-broadcast control only (Begin/Stop/Herbegin/Monitor); INLIGTING is read-only display (stelsel-syfers, Logs, Media); INSTELLINGS is exclusively `radioctl set <SLEUTEL>` values; ONDERHOUD is system/panel upkeep (Rugsteun, Opdateer sagteware, Herkonfigureer, Kleurskema — none of these map to a single config key); GEVAARLIK is reserved for irreversible/sensitive actions regardless of how few items it currently holds.
-- Input is read one char at a time (`read_main_key`): a digit starts a full-line read (multi-digit tab-item numbers, terminated by Enter, 15s timeout), ESC probes for an arrow-key sequence (cycles tabs), any other character is dispatched instantly as a single-key command.
-- `<20` terminal lines triggers `compact` mode, which only suppresses decorative section headers/spacing — it does not change which content is shown (the tab bar itself is never suppressed).
-- Color is theme-driven, not hardcoded: `PRIMARY`/`SECONDARY` are set by `apply_color_scheme()` from `~/.radio-dashboard-colors`, so new UI elements should reference those variables rather than a literal color code.
+- **The sender has no Go.** Prebuilt static binaries live in `dash/bin/radio-dash-{amd64,arm64}` and are committed; `scripts/dashboard.sh` picks one by `uname -m`. After any change to `main.go`, run `dash/build.sh` (or via the `golang:1.24` podman image, see the script) and commit `bin/` with it.
+- All data comes through `radioctl`: `sudo -n radioctl status --kv` (every 2 s) and `sudo -n radioctl get` (settings, secrets shown as `***`); every action is `sudo radioctl <args>`. Never read files directly — `radio-admin` may only run radioctl.
+- Try it without a sender: `cd dash && go run . -f voorbeeld.kv` (proefmodus: reads `voorbeeld.kv`/`voorbeeld.conf`, runs nothing).
+- Must work on the bare tty1 console (`TERM=linux`): CP437 glyphs + half-blocks only there (see the `console` var).
 - The TOETS tab's fault-injection actions (`templates/radioctl.sh` `test-*` commands) are each independently reversible: source stop/start goes through Liquidsoap's `<id>.stop`/`<id>.start` server commands over the existing local socket (no real network risk), the internet-loss test allows ESTABLISHED/RELATED traffic and auto-reverts after 60s via `systemd-run` even if nobody clicks restore, and the service-crash test requires its own Y/N confirmation before running (the only TOETS action that causes a real, audible outage).
 
 ### Security patterns to preserve

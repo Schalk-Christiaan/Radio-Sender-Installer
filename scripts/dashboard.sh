@@ -54,8 +54,14 @@ chmod 440 /etc/sudoers.d/radio-admin
 
 progress 60 "Installeer beheerpaneel-skerm"
 
+case "$(uname -m)" in
+    x86_64|amd64)  DASH_ARCH="amd64" ;;
+    aarch64|arm64) DASH_ARCH="arm64" ;;
+    *) echo "Beheerpaneel: geen gebou vir $(uname -m) nie (sien dash/build.sh)"; exit 1 ;;
+esac
+
 install -m 755 \
-    "$SCRIPT_DIR/../templates/radio-dashboard.sh" \
+    "$SCRIPT_DIR/../dash/bin/radio-dash-$DASH_ARCH" \
     /usr/local/bin/radio-dash
 
 progress 75 "Koppel aan aanmelding"

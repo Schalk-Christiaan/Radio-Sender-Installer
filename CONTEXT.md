@@ -13,7 +13,7 @@ Bevestig deur Schalk, 2026-12-02. Die dash se hoofskerm word vir persona 1 ontwe
 ## Language
 
 **Beheerpaneel-skerm** (dashboard):
-The optional full-screen, auto-refreshing terminal UI (`templates/radio-dashboard.sh`) that appears on login for the `radio-admin` user, either via SSH or the physical console.
+The optional full-screen, auto-refreshing terminal UI (`dash/`, Go + Bubble Tea) that appears on login for the `radio-admin` user, either via SSH or the physical console.
 _Avoid_: TUI, control panel screen (in English contexts, keep the Afrikaans term — it's what the code and README use).
 
 **BEHEER** (dashboard tab):

@@ -675,6 +675,21 @@ cmd_audio_ports() {
 
 SETTABLE_KEYS="STREAM_URL BACKUP_STREAM_URL MUSIC_WEIGHT SWEEPER_WEIGHT ALSA_DEVICE VOLUME AUDIO_PORT STATION_NAME STREAM_BUFFER_MAX SILENCE_THRESHOLD PRIMARY_SOURCE PRIMARY_NETWORK NETWORK_FAILOVER_DELAY NTFY_URL NTFY_TOKEN NOTIFY_MODEM_REMINDER STUDIO_HARBOR_PORT STUDIO_HARBOR_PASSWORD STUDIO_HARBOR_ALLOW"
 
+# cmd_get - die stelbare instellings (SLEUTEL=waarde) vir die beheerpaneel.
+# Wagwoorde/tokens word nooit gewys nie: net *** as dit gestel is.
+cmd_get() {
+    need_root "get"
+    load_config
+    local key val
+    for key in $SETTABLE_KEYS; do
+        val="${!key:-}"
+        case "$key" in
+            *PASSWORD*|*TOKEN*) [ -n "$val" ] && val="***" ;;
+        esac
+        echo "$key=$val"
+    done
+}
+
 with_installer_config() {
     # persist_installer.sh verwyder doelbewus die installer se eie
     # config-kopie (om nie geheime te verdubbel nie) - herstel dit net
@@ -1031,6 +1046,7 @@ Gebruik: radioctl <opdrag>
   datausage      Wys data-verbruik vandag/hierdie maand (vnstat)
   modem          Wys modem-SIM, sein, nommer en data (soos die watchdog laas gelees het)
   sysstats       Wys CPU-las, geheue, skyfspasie en CPU-temperatuur
+  get            Wys die stelbare instellings (wagwoorde weggesteek)
   set <S> <W>    Verander 'n instelling ($SETTABLE_KEYS)
   wissel <T>     Wissel bron: 1, 2, musiek, of outomaties (tydelik)
   passwords      Wys al die gestoorde wagwoorde
@@ -1068,6 +1084,7 @@ case "${1:-}" in
     audio-ports)  cmd_audio_ports ;;
     datausage)    cmd_datausage ;;
     sysstats)     cmd_sysstats ;;
+    get)          cmd_get ;;
     set)          shift; cmd_set "$@" ;;
     wissel)       shift; cmd_wissel "${1:-}" ;;
     passwords)    cmd_passwords ;;
