@@ -2,7 +2,9 @@
 
 'n Debian-installer vir 'n radiosender: speel 'n internetstroom, skakel outomaties na noodmusiek by wegval.
 
-![Beheerpaneel-skerm](docs/images/beheerpaneel-skerm.png)
+![Beheerpaneel-skerm](docs/images/dash.png)
+
+*Nuwe beheerpaneel (Go + Bubble Tea, prototipe in `dash/`). Proef: `cd dash && go run . -f voorbeeld.kv`*
 
 ---
 

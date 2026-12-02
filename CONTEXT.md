@@ -2,6 +2,14 @@
 
 An installer and control panel for an unattended Debian radio-to-FM sender. This glossary covers terms specific to the project's own vocabulary — general programming or Linux concepts don't belong here.
 
+## Gebruikers
+
+Bevestig deur Schalk, 2026-12-02. Die dash se hoofskerm word vir persona 1 ontwerp.
+
+1. **Operateur by die sender**: staan by tty1 omdat die radio stil is; min tegnies, onder druk. Wil weet: is dit op lug, wat is fout, watter knoppie.
+2. **Schalk oor SSH**: kenner; onderhoud, instellings, logs, opdaterings. Wil spoed en elke opsie, ken die sleutels.
+3. **Aanbieder in die ateljee**: kyk net of hul BUTT-stroom by die sender aankom ("Ateljee" op lug); verander niks.
+
 ## Language
 
 **Beheerpaneel-skerm** (dashboard):
@@ -36,10 +44,9 @@ The local music/sweeper fallback that plays when both the primary and (if config
 
 ## Status
 
-- 2026-11-17: main ecf98d9 gepush (watchdog, status --kv, Modem-kaartjie). NOG NIE op sender nie: `echo N | sudo radioctl update` net met Schalk se go.
-- 2026-12-02: privaat lyn: sender enp1s0 18.0.3.6/24 gw 18.0.3.1 (dra ook internet), ateljee 18.0.3.5 (staties). Dwaal-dhcpcd en root `http.server :8099` op sender gestop, /root/logs geskrap. NetBird-DNS bly (Schalk se besluit).
-- Fase 1 ateljee-harbor gebou + plaaslik getoets (ONGECOMMIT, wag vir Schalk). Nuut: poortbotsing-wag in `scripts/liquidsoap.sh` (harbor-poort = Icecast/File Browser/besette poort => weier).
-- BUTTM-instelling: Ogg FLAC 44.1 kHz stereo 16-bit na 18.0.3.6 (nooit NetBird-IP: FLAC oor 4G ~10 GB/dag). Ontplooi met `STUDIO_HARBOR_ALLOW "18.0.3.5"`.
-- Toets: houer `liq-toets` (/w is 'n KOPIE, `podman cp` ná wysigings; geen python). Scratchpad: `randgevalle.sh` (hele randgeval-suite), `harbor-proef.sh` (af-lug ontvanger poort 8011, FLAC-opname).
-- Volgende: randgevalle.sh-uitslae nagaan; dan met Schalk se go harbor-proef.sh op sender + BUTTM-proef.
-
+- Sender: privaat lyn enp1s0 18.0.3.6/24 (dra ook internet), ateljee 18.0.3.5. main ecf98d9 + ee2607c gepush, NOG NIE op sender nie (net met Schalk se go).
+- Ateljee-harbor (BUTTM, Ogg FLAC na 18.0.3.6:8010) gebou + plaaslik getoets; proef op sender wag vir go. Toets-houer `liq-toets` (/w is 'n KOPIE).
+- Dash: Go + Bubble Tea prototipe in `../dash-prototipe` (nie git nie). Hoofskerm vir persona 1, logo net as alles werk, kaarte, GEBEURE, klankmeter, beskrywings per instelling, ateljee-instellings.
+- Dash wag op `radioctl status --kv`-velde: level_db, on_air_since, now_playing, event=tyd|van|na|rede, studio=af|wag|lewendig, override.
+- 2026-12-02: instellings-oudit: radioctl weier leë STUDIO_HARBOR_ALLOW met wagwoord; ALSA_DEVICE-wissel stel AUDIO_PORT terug; dash steek afhanklike instellings weg (ongecommit).
+- Volgende: Schalk kyk na dash + radioctl-diff; dan radio.liq/status --kv-velde in liq-toets bou.

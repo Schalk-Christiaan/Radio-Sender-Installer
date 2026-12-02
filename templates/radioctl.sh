@@ -73,6 +73,7 @@ cmd_status_kv() {
     echo "station=${STATION_NAME:-}"
     echo "stream_url=${STREAM_URL:-}"
     echo "source=$(cat "$BASE_DIR/liquidsoap/active_source" 2>/dev/null)"
+    echo "override=$(cat "$BASE_DIR/liquidsoap/source_override" 2>/dev/null)"
     echo "uptime=$(radio_uptime)"
     echo "services_up=$up"
     echo "services_total=$total"
@@ -807,9 +808,19 @@ cmd_set() {
                 echo "Wagwoord: minstens 8 letters/syfers (laat leeg om die ateljee-harbor af te skakel)."
                 exit 1
             fi
+            # Sonder toegelate adresse laat die firewall net localhost deur:
+            # die harbor sou "aan" wees maar BUTTM kan nooit koppel nie.
+            if [ -n "$value" ] && [ -z "${STUDIO_HARBOR_ALLOW:-}" ]; then
+                echo "Stel eers die ateljee se IP-adres(se) (STUDIO_HARBOR_ALLOW), anders kan BUTTM nie koppel nie."
+                exit 1
+            fi
             ;;
         STUDIO_HARBOR_ALLOW)
             local allow_re='^([0-9]{1,3}(\.[0-9]{1,3}){3}(/[0-9]{1,2})?( |$))+$'
+            if [ -z "$value" ] && [ -n "${STUDIO_HARBOR_PASSWORD:-}" ]; then
+                echo "Die ateljee-harbor is aan: 'n leë lys sou BUTTM stilweg blokkeer. Maak eers die wagwoord leeg om dit af te skakel."
+                exit 1
+            fi
             if [ -n "$value" ] && ! [[ "$value" =~ $allow_re ]]; then
                 echo "Gebruik spasie-geskeide IPv4-adresse/-netwerke, bv. \"18.0.3.5 100.64.0.0/10\"."
                 exit 1
@@ -843,6 +854,15 @@ cmd_set() {
         mv "${tmp}.2" "$tmp"
         printf '%s=%q\n' "PRIMARY_SOURCE" "1" >> "$tmp"
         primary_reset_note=" Primêre bron is ook teruggestel na 1."
+    fi
+
+    # Klank-uitgang is 'n mengerbeheer van die OU klankkaart; op 'n ander
+    # kaart bestaan dit dalk nie en volume.sh se amixer sou faal.
+    if [ "$key" = "ALSA_DEVICE" ] && [ "$value" != "${ALSA_DEVICE:-}" ] && [ -n "${AUDIO_PORT:-}" ]; then
+        grep -v '^AUDIO_PORT=' "$tmp" > "${tmp}.2"
+        mv "${tmp}.2" "$tmp"
+        printf '%s=%q\n' "AUDIO_PORT" "" >> "$tmp"
+        primary_reset_note=" Klank-uitgang is teruggestel na verstek (nuwe klankkaart)."
     fi
 
     install -m 600 -o radio-orania -g audio "$tmp" "$CONFIG_FILE"
