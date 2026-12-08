@@ -1,4 +1,4 @@
-status: oop
+status: vervang (sien CONTEXT.md besluit 2026-12-03)
 
 # Skedule-bron: Pretoria FM weeksdae 13:00-14:00
 

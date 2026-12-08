@@ -633,7 +633,7 @@ mkdir -p "$CONFIG_DIR"
 # Interne waardes
 #
 
-PLAYLIST_RELOAD="1000"
+PLAYLIST_RELOAD="86400"  # een keer per dag; nuwe media verskyn binne 24 uur
 PLAYLIST_PREFETCH="10"
 
 #

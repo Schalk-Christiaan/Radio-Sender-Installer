@@ -30,6 +30,24 @@ sudo bash install.sh [--verbose]
 sudo bash uninstall.sh
 ```
 
+## Kontrole
+- Begin: geen plaaslike lopie nie; installer net op Debian 13 (`ssh sender`, privaat lyn 18.0.3.6).
+- Gesond?: `bash -n <lêer>` + `shellcheck -x <lêer>` op elke veranderde skrip; Liquidsoap-verandering: `liq-toets`-houer.
+- Dryf: stub `sudo`/`radioctl`/`systemctl` op `PATH`, pyp toetsaanslae in; dash: `cd dash && go run . -f voorbeeld.kv`.
+- Bewys: bogenoemde groen; sender-ontplooiing net ná Schalk se ja.
+Sê "klaar" net ná `/bewys` (hierdie resep) geslaag het; anders "ongetoets: {rede}" en die stap vir Schalk.
+
+## Konvensies
+- Kyk eers in `navorsing/` voor jy iets weer naslaan.
+- Groter werk: `/plan` → `planne/<slug>.md`, `/bou <slug>` op tak `bou/<slug>`. Bug: reproduseer, herstel by die bron.
+- Abstraksie eers by die tweede werklike geval.
+
+## Domein
+Besluite en name in `CONTEXT.md` (`## Besluite`, `## Name`); voeg een reël by sodra Schalk iets besluit of benoem.
+
+## Sessie-reël
+`CONTEXT.md` se kapsule kom by opstart in; **Status** word net deur `/oorhandig` herskryf. Die plugin commit en push outomaties.
+
 ## Architecture
 
 ### Install-time flow

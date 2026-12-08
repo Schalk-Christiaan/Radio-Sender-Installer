@@ -53,16 +53,20 @@ The local music/sweeper fallback that plays when both the primary and (if config
 
 ## Status
 
-- Sender: privaat lyn 18.0.3.6, ateljee 18.0.3.5; ateljee-harbor gebou, NOG NIE op sender nie (net met Schalk se go). SSH `ssh sender` werk (NetBird).
-- Dash: Go in `dash/` (bin/ gecommit, d8039cb). /projek-opstelling gedoen (type: bash, `navorsing/`, `.gitignore`); CLAUDE.md-byvoeging (Kontrole/Konvensies/Domein/Sessie-reël) wag op Schalk se ja.
-- Skedule-bron Pretoria FM Ma-Vr 13:00-14:00: plan `planne/skedule-pretoria-fm.md` (status oop, 4 stappe), nog niks gebou nie.
-- Bevind: Liquidsoap 2.3.2 (houer `liq-toets` + sender) het `input.http(start=false)`, `.start()`, `.is_started()`; tydpredikaat werk; weekdag-sintaksis (`1w`) nog onbevestig. Houer vra `settings.init.allow_root := true`.
+- Sender: privaat lyn 18.0.3.6, ateljee 18.0.3.5; ateljee-harbor gebou, NOG NIE op sender nie (net met Schalk se go). SSH `ssh sender` werk (NetBird; eerste poging tel soms uit, tweede werk).
+- Skedule: GEEN op sender nie (besluit 2026-12-03); `planne/skedule-pretoria-fm.md` = vervang. BUTT + radio.co doen Pretoria FM; dash-rooster nie nodig nie.
+- Sender 2026-12-03: `PLAYLIST_RELOAD` 1000 -> 86400 (daagliks) lewendig toegepas + herbegin, gesond (`source=primer`). Rugsteun `*.bak-reload` in config/ en liquidsoap/ (mag weg). Repo: `scripts/setup.sh` verstek 86400, ongecommit.
+- Sweepers-vouer op sender is leeg (`request.dynamic: Fetch failed` by elke herlaai).
+- Dash: Go in `dash/` (bin/ gecommit, d8039cb). CLAUDE.md-byvoeging wag op Schalk se ja.
 - Oop vraag: bereik ateljee-PC die sender oor die privaat lyn ook sonder internet? Is ntfy aan (NTFY_URL is gestel)?
-**Laaste sessie:** 2026-12-02
-**Volgende:** Schalk se ja op `/bou skedule-pretoria-fm` (stap 1: templates + liq-toets met venster nou+1..3 min).
+**Laaste sessie:** 2026-12-03
+**Volgende:** Schalk se go om ateljee-harbor op sender te ontplooi (volgorde ateljee > radio.co > rugsteun > noodmusiek); commit setup.sh/CONTEXT.md/plan.
+
+**Outo:** 2026-12-08 sessie sonder /oorhandig; laaste versoeke: voeg dit by die repo by · ja stel dit op die sender in. gaan buttm automaties koppel? · gaan voort
 
 ## Besluite
 - 2026-12-02 Pretoria FM net weeksdae 13:00-14:00; sender trek self (`362_medium.aac`), ateljee met klank wen (want onbewaak, ateljee-nuus moet kan inbreek).
+- 2026-12-03 Vervang bogenoemde: geen skedule op die sender nie. Ateljee (BUTT) stuur na radio.co én direk na sender; BUTT se eie skedule skakel af elke dag 06:00-07:00 en 13:00-14:00, dan speel radio.co Pretoria FM en die sender val terug op radio.co. Sender-volgorde: ateljee > radio.co > rugsteun > noodmusiek (want minder om op die sender te stel).
 
 ## Name
 - Pretoria FM-stroom = `http://edge.iono.fm/xice/362_medium.aac` (iono.fm stasie 362)
